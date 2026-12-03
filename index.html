@@ -17,15 +17,14 @@
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">✓</div>
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">☁️</div>
         <div>
-          <h1 class="text-lg font-bold text-slate-900 leading-tight">Task Tracker</h1>
-          <p id="date-label" class="text-xs text-slate-500">Loading...</p>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">Task Tracker (Cloud Sync)</h1>
+          <p id="date-label" class="text-xs text-slate-500">Connecting to Firebase...</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
         <button id="toggle-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer">Show Completed</button>
-        <button id="sync-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">Sync &amp; Backup</button>
       </div>
     </div>
   </header>
@@ -87,35 +86,26 @@
     </section>
   </main>
 
-  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-5 space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="font-bold text-base text-slate-900">Sync &amp; Backup</h3>
-        <button id="close-modal" class="text-slate-400 hover:text-slate-600 cursor-pointer font-bold">✕</button>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Export Tasks Code</label>
-        <div class="flex gap-2">
-          <input id="export-code" type="text" readonly class="flex-1 px-3 py-2 rounded-lg border bg-slate-50 text-xs font-mono select-all" />
-          <button id="copy-code" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer">Copy</button>
-        </div>
-        <p id="copy-msg" class="text-xs text-emerald-600 font-medium mt-1 hidden">Copied!</p>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Import Tasks Code</label>
-        <textarea id="import-code" rows="3" placeholder="Paste code here..." class="w-full px-3 py-2 rounded-lg border bg-slate-50 text-xs font-mono"></textarea>
-        <div class="flex justify-between items-center mt-2">
-          <span id="import-msg" class="text-xs font-medium"></span>
-          <button id="import-btn" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold cursor-pointer">Load Tasks</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- Firebase SDKs & Config -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-  <script>
-    const KEY = 'student_tasks_v3', PREF_KEY = 'student_prefs_v3';
-    let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
-    let prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{"showCompleted":false}');
+    const firebaseConfig = {
+      apiKey: "AIzaSyBQiXpUjQQsruOlWtaZKhjJvccn6IA",
+      authDomain: "task-manager-f8542.firebaseapp.com",
+      projectId: "task-manager-f8542",
+      storageBucket: "task-manager-f8542.firebasestorage.app",
+      messagingSenderId: "776726699371",
+      appId: "1:776726699371:web:5db4211a5023ddd60b802e",
+      measurementId: "G-7NGCX6DL55"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let tasks = [];
+    let showCompleted = false;
 
     const getToday = () => new Date().toISOString().split('T')[0];
     const addDays = (d, n) => { const [y,m,dt] = d.split('-').map(Number); const x = new Date(y, m-1, dt+n); return x.toISOString().split('T')[0]; };
@@ -128,15 +118,12 @@
     };
 
     function render() {
-      localStorage.setItem(KEY, JSON.stringify(tasks));
-      localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
       const today = getToday();
-
       document.getElementById('date-label').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-      document.getElementById('toggle-btn').textContent = prefs.showCompleted ? 'Hide Completed' : 'Show Completed';
+      document.getElementById('toggle-btn').textContent = showCompleted ? 'Hide Completed' : 'Show Completed';
 
       const buckets = { overdue: [], today: [], upcoming: [] };
-      const visible = prefs.showCompleted ? tasks : tasks.filter(t => !t.completed);
+      const visible = showCompleted ? tasks : tasks.filter(t => !t.completed);
 
       visible.forEach(t => {
         if (t.dueDate < today) buckets.overdue.push(t);
@@ -177,66 +164,59 @@
       });
     }
 
+    onSnapshot(collection(db, "tasks"), (snapshot) => {
+      tasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      render();
+    });
+
     const duedateInput = document.getElementById('duedate');
     duedateInput.value = getToday();
 
     document.getElementById('btn-today').onclick = () => duedateInput.value = getToday();
     document.getElementById('btn-tomorrow').onclick = () => duedateInput.value = addDays(getToday(), 1);
 
-    document.getElementById('form').onsubmit = e => {
+    document.getElementById('form').onsubmit = async (e) => {
       e.preventDefault();
       const title = document.getElementById('title');
       const subject = document.getElementById('subject');
       if (!title.value.trim() || !duedateInput.value) return;
-      tasks.push({ id: 't_' + Date.now(), title: title.value.trim(), subject: subject.value, dueDate: duedateInput.value, completed: false });
+      
+      await addDoc(collection(db, "tasks"), {
+        title: title.value.trim(),
+        subject: subject.value,
+        dueDate: duedateInput.value,
+        completed: false,
+        createdAt: Date.now()
+      });
       title.value = '';
-      render();
     };
 
-    document.querySelector('main').onclick = e => {
+    document.querySelector('main').onclick = async (e) => {
       const btn = e.target.closest('[data-act]');
       if (!btn) return;
       const id = btn.dataset.id;
-      if (btn.dataset.act === 'toggle') { tasks = tasks.map(t => t.id === id ? {...t, completed: !t.completed} : t); render(); }
-      if (btn.dataset.act === 'del') { tasks = tasks.filter(t => t.id !== id); render(); }
+      const taskRef = doc(db, "tasks", id);
+
+      if (btn.dataset.act === 'toggle') {
+        const task = tasks.find(t => t.id === id);
+        if (task) await updateDoc(taskRef, { completed: !task.completed });
+      }
+      if (btn.dataset.act === 'del') {
+        await deleteDoc(taskRef);
+      }
     };
 
-    document.querySelector('main').onchange = e => {
+    document.querySelector('main').onchange = async (e) => {
       if (e.target.dataset.act === 'date' && e.target.value) {
-        tasks = tasks.map(t => t.id === e.target.dataset.id ? {...t, dueDate: e.target.value} : t);
-        render();
+        const taskRef = doc(db, "tasks", e.target.dataset.id);
+        await updateDoc(taskRef, { dueDate: e.target.value });
       }
     };
 
-    document.getElementById('toggle-btn').onclick = () => { prefs.showCompleted = !prefs.showCompleted; render(); };
-
-    const modal = document.getElementById('modal');
-    document.getElementById('sync-btn').onclick = () => {
-      document.getElementById('export-code').value = btoa(JSON.stringify(tasks));
-      document.getElementById('copy-msg').classList.add('hidden');
-      document.getElementById('import-msg').textContent = '';
-      modal.classList.remove('hidden'); modal.classList.add('flex');
+    document.getElementById('toggle-btn').onclick = () => {
+      showCompleted = !showCompleted;
+      render();
     };
-    document.getElementById('close-modal').onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
-    document.getElementById('copy-code').onclick = () => {
-      document.getElementById('export-code').select();
-      document.execCommand('copy');
-      document.getElementById('copy-msg').classList.remove('hidden');
-    };
-    document.getElementById('import-btn').onclick = () => {
-      try {
-        tasks = JSON.parse(atob(document.getElementById('import-code').value.trim()));
-        render();
-        document.getElementById('import-msg').className = 'text-xs text-emerald-600 font-medium';
-        document.getElementById('import-msg').textContent = 'Successfully loaded!';
-        setTimeout(() => { modal.classList.add('hidden'); modal.classList.remove('flex'); }, 800);
-      } catch {
-        document.getElementById('import-msg').className = 'text-xs text-rose-600 font-medium';
-        document.getElementById('import-msg').textContent = 'Invalid sync code.';
-      }
-    };
-
-    render();
   </script>
 </body>
 </html>
