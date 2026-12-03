@@ -43,7 +43,6 @@
       box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
     }
 
-    /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -141,4 +140,626 @@
         <!-- Due Date Picker -->
         <div class="w-full md:w-48">
           <div class="flex items-center justify-between mb-1.5">
-            <label for="task-date
+            <label for="task-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Due Date
+            </label>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                id="quick-today-btn"
+                class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 transition-colors"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                id="quick-tomorrow-btn"
+                class="text-[11px] font-semibold text-slate-600 hover:text-slate-800 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 transition-colors"
+              >
+                +1d
+              </button>
+            </div>
+          </div>
+          <input
+            id="task-date"
+            type="date"
+            required
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+          />
+        </div>
+
+        <!-- Submit Button -->
+        <button
+          type="submit"
+          class="w-full md:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add Task</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Optional Empty-State Helper Banner -->
+    <div id="empty-board-banner" class="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <p class="text-xs text-slate-600">
+        Your task board is currently empty. Add an assignment above or load sample tasks to test how dates sort automatically.
+      </p>
+      <button
+        id="load-samples-btn"
+        type="button"
+        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+      >
+        Load Sample Tasks
+      </button>
+    </div>
+
+    <!-- Three Status Columns -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+      <!-- Column 1: OVERDUE -->
+      <div class="bg-rose-50/50 rounded-2xl border border-rose-200/80 flex flex-col min-h-[340px]">
+        <div class="px-4 py-3.5 border-b border-rose-200/70 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <h2 class="font-bold text-sm text-rose-950 tracking-tight">Overdue</h2>
+          </div>
+          <span
+            id="count-overdue"
+            class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700"
+          >0</span>
+        </div>
+        <div id="list-overdue" class="p-3.5 space-y-3 flex-1"></div>
+      </div>
+
+      <!-- Column 2: TODAY -->
+      <div class="bg-amber-50/50 rounded-2xl border border-amber-200/80 flex flex-col min-h-[340px]">
+        <div class="px-4 py-3.5 border-b border-amber-200/70 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <h2 class="font-bold text-sm text-amber-950 tracking-tight">Due Today</h2>
+          </div>
+          <span
+            id="count-today"
+            class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800"
+          >0</span>
+        </div>
+        <div id="list-today" class="p-3.5 space-y-3 flex-1"></div>
+      </div>
+
+      <!-- Column 3: UPCOMING -->
+      <div class="bg-indigo-50/40 rounded-2xl border border-indigo-200/80 flex flex-col min-h-[340px]">
+        <div class="px-4 py-3.5 border-b border-indigo-200/70 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+            <h2 class="font-bold text-sm text-indigo-950 tracking-tight">Upcoming</h2>
+          </div>
+          <span
+            id="count-upcoming"
+            class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-indigo-100 text-indigo-700"
+          >0</span>
+        </div>
+        <div id="list-upcoming" class="p-3.5 space-y-3 flex-1"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Sync & Backup Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Sync &amp; Backup Tasks</h3>
+          <p class="text-xs text-slate-500">Transfer your task list between your computer and iPhone</p>
+        </div>
+        <button id="close-sync-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            1. Copy Your Current Tasks (Export)
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="export-code-input"
+              type="text"
+              readonly
+              class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono text-slate-600 select-all"
+            />
+            <button
+              id="copy-export-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Copy
+            </button>
+          </div>
+          <p id="copy-feedback" class="text-xs text-emerald-600 font-medium mt-1 hidden">Copied to clipboard!</p>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <div>
+          <label for="import-code-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            2. Paste Tasks From Another Device (Import)
+          </label>
+          <textarea
+            id="import-code-input"
+            rows="3"
+            placeholder="Paste your sync code here..."
+            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          ></textarea>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <span id="import-feedback" class="text-xs font-medium"></span>
+            <button
+              id="import-tasks-btn"
+              type="button"
+              class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Load Tasks
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'student_tasks_v2';
+    const PREFS_KEY = 'student_tasks_prefs_v2';
+
+    const StorageAdapter = {
+      loadTasks() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw === null) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          console.error('Failed to read tasks:', err);
+          return [];
+        }
+      },
+      saveTasks(tasks) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        } catch (err) {
+          console.error('Failed to save tasks:', err);
+        }
+      },
+      loadPrefs() {
+        try {
+          const raw = localStorage.getItem(PREFS_KEY);
+          return raw ? JSON.parse(raw) : { showCompleted: false };
+        } catch {
+          return { showCompleted: false };
+        }
+      },
+      savePrefs(prefs) {
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        } catch (err) {
+          console.error('Failed to save prefs:', err);
+        }
+      }
+    };
+
+    function getLocalTodayISO() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function addDaysToISO(isoDate, daysToAdd) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d + daysToAdd);
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function classifyTaskBucket(dueDateISO, todayISO) {
+      if (dueDateISO < todayISO) return 'overdue';
+      if (dueDateISO === todayISO) return 'today';
+      return 'upcoming';
+    }
+
+    function formatDisplayDate(dueDateISO, todayISO) {
+      const [y, m, d] = dueDateISO.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const formatted = dateObj.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: dateObj.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
+      });
+
+      const yesterdayISO = addDaysToISO(todayISO, -1);
+      const tomorrowISO = addDaysToISO(todayISO, 1);
+
+      if (dueDateISO === todayISO) return `Today (${formatted})`;
+      if (dueDateISO === tomorrowISO) return `Tomorrow (${formatted})`;
+      if (dueDateISO === yesterdayISO) return `Yesterday (${formatted})`;
+
+      if (dueDateISO < todayISO) {
+        const [ty, tm, td] = todayISO.split('-').map(Number);
+        const todayObj = new Date(ty, tm - 1, td);
+        const diffDays = Math.round((todayObj - dateObj) / (1000 * 60 * 60 * 24));
+        return `${formatted} · ${diffDays}d late`;
+      }
+
+      return formatted;
+    }
+
+    let tasks = [];
+    let prefs = { showCompleted: false };
+    let lastKnownTodayISO = getLocalTodayISO();
+
+    const SUBJECT_STYLES = {
+      'AP Chemistry': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      'Precalculus': 'bg-sky-100 text-sky-800 border-sky-200',
+      'English': 'bg-amber-100 text-amber-800 border-amber-200',
+      'US History': 'bg-purple-100 text-purple-800 border-purple-200'
+    };
+
+    function initializeState() {
+      prefs = StorageAdapter.loadPrefs();
+      tasks = StorageAdapter.loadTasks();
+    }
+
+    function addTask(title, subject, dueDate) {
+      const newTask = {
+        id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        title: title.trim(),
+        subject: subject || 'AP Chemistry',
+        dueDate: dueDate,
+        completed: false,
+        createdAt: new Date().toISOString()
+      };
+      tasks.push(newTask);
+      StorageAdapter.saveTasks(tasks);
+      render();
+    }
+
+    function loadSampleTasks() {
+      const today = getLocalTodayISO();
+      const samples = [
+        {
+          id: 'sample_' + Date.now() + '_1',
+          title: 'Complete 4.1 AP Chemistry homework',
+          subject: 'AP Chemistry',
+          dueDate: today,
+          completed: false,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'sample_' + Date.now() + '_2',
+          title: 'Finish Precalculus unit circle worksheet',
+          subject: 'Precalculus',
+          dueDate: addDaysToISO(today, -1),
+          completed: false,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'sample_' + Date.now() + '_3',
+          title: 'Annotate English chapters 5-6 & US History DBQ outline',
+          subject: 'English',
+          dueDate: addDaysToISO(today, 3),
+          completed: false,
+          createdAt: new Date().toISOString()
+        }
+      ];
+      tasks = [...tasks, ...samples];
+      StorageAdapter.saveTasks(tasks);
+      render();
+    }
+
+    function toggleTaskComplete(taskId) {
+      tasks = tasks.map(t => (t.id === taskId ? { ...t, completed: !t.completed } : t));
+      StorageAdapter.saveTasks(tasks);
+      render();
+    }
+
+    function updateTaskDate(taskId, newDateISO) {
+      if (!newDateISO) return;
+      tasks = tasks.map(t => (t.id === taskId ? { ...t, dueDate: newDateISO } : t));
+      StorageAdapter.saveTasks(tasks);
+      render();
+    }
+
+    function deleteTask(taskId) {
+      tasks = tasks.filter(t => t.id !== taskId);
+      StorageAdapter.saveTasks(tasks);
+      render();
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function createTaskCardElement(task, bucket, todayISO) {
+      const card = document.createElement('div');
+      const isCompleted = task.completed;
+
+      const borderByBucket = {
+        overdue: 'border-rose-200/90',
+        today: 'border-amber-200/90',
+        upcoming: 'border-indigo-200/90'
+      };
+
+      card.className = `task-card bg-white rounded-xl border ${borderByBucket[bucket]} p-3.5 shadow-2xs ${
+        isCompleted ? 'opacity-60' : ''
+      }`;
+
+      const badgeClass = SUBJECT_STYLES[task.subject] || 'bg-slate-100 text-slate-700 border-slate-200';
+      const dateTextClass =
+        bucket === 'overdue' && !isCompleted
+          ? 'text-rose-600 font-semibold'
+          : bucket === 'today' && !isCompleted
+          ? 'text-amber-700 font-semibold'
+          : 'text-slate-500 font-medium';
+
+      card.innerHTML = `
+        <div class="flex items-start gap-3">
+          <button
+            type="button"
+            data-action="toggle"
+            data-id="${task.id}"
+            aria-label="Mark task complete"
+            class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+              isCompleted
+                ? 'bg-emerald-500 border-emerald-500 text-white'
+                : 'border-slate-300 hover:border-indigo-500 bg-white'
+            }"
+          >
+            ${
+              isCompleted
+                ? `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                  </svg>`
+                : ''
+            }
+          </button>
+
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-slate-900 leading-snug break-words ${
+              isCompleted ? 'line-through text-slate-500' : ''
+            }">
+              ${escapeHTML(task.title)}
+            </p>
+
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${badgeClass}">
+                ${escapeHTML(task.subject)}
+              </span>
+
+              <div class="flex items-center gap-1.5">
+                <label class="relative inline-flex items-center gap-1 text-xs ${dateTextClass} hover:underline cursor-pointer" title="Click to reschedule date">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span>${formatDisplayDate(task.dueDate, todayISO)}</span>
+                  <input
+                    type="date"
+                    value="${task.dueDate}"
+                    data-action="reschedule"
+                    data-id="${task.id}"
+                    class="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-id="${task.id}"
+                  title="Delete task"
+                  class="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return card;
+    }
+
+    function createEmptyState(message) {
+      const el = document.createElement('div');
+      el.className = 'h-40 flex flex-col items-center justify-center text-center px-4 border-2 border-dashed border-slate-200/70 rounded-xl';
+      el.innerHTML = `<p class="text-xs font-medium text-slate-400">${message}</p>`;
+      return el;
+    }
+
+    function render() {
+      const todayISO = getLocalTodayISO();
+      lastKnownTodayISO = todayISO;
+
+      const now = new Date();
+      document.getElementById('current-date-label').textContent = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+
+      const toggleDot = document.getElementById('toggle-completed-dot');
+      const toggleText = document.getElementById('toggle-completed-text');
+      if (prefs.showCompleted) {
+        toggleDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        toggleText.textContent = 'Hide Completed';
+      } else {
+        toggleDot.className = 'w-2 h-2 rounded-full bg-slate-300';
+        toggleText.textContent = 'Show Completed';
+      }
+
+      const emptyBanner = document.getElementById('empty-board-banner');
+      if (tasks.length === 0) {
+        emptyBanner.classList.remove('hidden');
+      } else {
+        emptyBanner.classList.add('hidden');
+      }
+
+      const buckets = { overdue: [], today: [], upcoming: [] };
+      const visibleTasks = prefs.showCompleted ? tasks : tasks.filter(t => !t.completed);
+
+      visibleTasks.forEach(task => {
+        const bucket = classifyTaskBucket(task.dueDate, todayISO);
+        buckets[bucket].push(task);
+      });
+
+      Object.keys(buckets).forEach(key => {
+        buckets[key].sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return a.dueDate.localeCompare(b.dueDate);
+        });
+      });
+
+      document.getElementById('count-overdue').textContent = buckets.overdue.length;
+      document.getElementById('count-today').textContent = buckets.today.length;
+      document.getElementById('count-upcoming').textContent = buckets.upcoming.length;
+
+      const listOverdue = document.getElementById('list-overdue');
+      const listToday = document.getElementById('list-today');
+      const listUpcoming = document.getElementById('list-upcoming');
+
+      listOverdue.innerHTML = '';
+      listToday.innerHTML = '';
+      listUpcoming.innerHTML = '';
+
+      if (buckets.overdue.length === 0) {
+        listOverdue.appendChild(createEmptyState('No overdue assignments — great job!'));
+      } else {
+        buckets.overdue.forEach(t => listOverdue.appendChild(createTaskCardElement(t, 'overdue', todayISO)));
+      }
+
+      if (buckets.today.length === 0) {
+        listToday.appendChild(createEmptyState('Nothing due today. Add a task above!'));
+      } else {
+        buckets.today.forEach(t => listToday.appendChild(createTaskCardElement(t, 'today', todayISO)));
+      }
+
+      if (buckets.upcoming.length === 0) {
+        listUpcoming.appendChild(createEmptyState('No upcoming deadlines scheduled yet.'));
+      } else {
+        buckets.upcoming.forEach(t => listUpcoming.appendChild(createTaskCardElement(t, 'upcoming', todayISO)));
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeState();
+
+      const dateInput = document.getElementById('task-date');
+      dateInput.value = getLocalTodayISO();
+
+      document.getElementById('quick-today-btn').addEventListener('click', () => {
+        dateInput.value = getLocalTodayISO();
+      });
+
+      document.getElementById('quick-tomorrow-btn').addEventListener('click', () => {
+        dateInput.value = addDaysToISO(getLocalTodayISO(), 1);
+      });
+
+      document.getElementById('load-samples-btn').addEventListener('click', () => {
+        loadSampleTasks();
+      });
+
+      document.getElementById('task-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const titleInput = document.getElementById('task-title');
+        const subjectInput = document.getElementById('task-subject');
+        const title = titleInput.value.trim();
+        const dueDate = dateInput.value;
+
+        if (!title || !dueDate) return;
+
+        addTask(title, subjectInput.value, dueDate);
+        titleInput.value = '';
+        titleInput.focus();
+      });
+
+      document.querySelector('main').addEventListener('click', e => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+
+        const action = actionBtn.dataset.action;
+        const id = actionBtn.dataset.id;
+
+        if (action === 'toggle') {
+          toggleTaskComplete(id);
+        } else if (action === 'delete') {
+          deleteTask(id);
+        }
+      });
+
+      document.querySelector('main').addEventListener('change', e => {
+        const target = e.target;
+        if (target.dataset && target.dataset.action === 'reschedule') {
+          updateTaskDate(target.dataset.id, target.value);
+        }
+      });
+
+      document.getElementById('toggle-completed-btn').addEventListener('click', () => {
+        prefs.showCompleted = !prefs.showCompleted;
+        StorageAdapter.savePrefs(prefs);
+        render();
+      });
+
+      const syncModal = document.getElementById('sync-modal');
+      const exportInput = document.getElementById('export-code-input');
+      const importInput = document.getElementById('import-code-input');
+      const copyFeedback = document.getElementById('copy-feedback');
+      const importFeedback = document.getElementById('import-feedback');
+
+      document.getElementById('open-sync-btn').addEventListener('click', () => {
+        exportInput.value = btoa(unescape(encodeURIComponent(JSON.stringify(tasks))));
+        copyFeedback.classList.add('hidden');
+        importFeedback.textContent = '';
+        importInput.value = '';
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      });
+
+      document.getElementById('close-sync-btn').addEventListener('click', () => {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      });
+
+      syncModal.addEventListener('click', e => {
+        if (e.target === syncModal) {
+          syncModal.classList.add('hidden');
+          syncModal.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('copy-export-btn').addEventListener('click', () => {
+        exportInput.select();
+        exportInput.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        copyFeedback.classList.remove('hidden');
+      });
+
+      document.getElementById('import-tasks-btn').addEventListener('click', () => {
+        const rawCode = importInput.value.trim();
+        if (!rawCode) {
+          importFeedback.className = 'text-xs font-medium text-rose-600';
+          importFeedback.textContent = 'Please paste a sync code first.';
+          return;
+        }
+        try {
+          const
