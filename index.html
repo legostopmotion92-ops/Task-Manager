@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Task Tracker</title>
+  <title>Student Task & Workout Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
@@ -15,21 +15,29 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">☁️</div>
         <div>
-          <h1 class="text-lg font-bold text-slate-900 leading-tight">Task Tracker (Cloud Sync)</h1>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">Student Hub (Cloud Sync)</h1>
           <p id="date-label" class="text-xs text-slate-500">Connecting to Firebase...</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+
+      <!-- Navigation Tabs -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button id="nav-tasks" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs cursor-pointer transition">📚 Tasks</button>
+        <button id="nav-workouts" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition">💪 Workouts & Schedule</button>
+      </div>
+
+      <div id="tasks-controls" class="flex items-center gap-2">
         <button id="toggle-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer">Show Completed</button>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <!-- ==================== TASKS VIEW ==================== -->
+  <main id="view-tasks" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
       <form id="form" class="flex flex-col md:flex-row items-stretch md:items-end gap-3">
         <div class="flex-1">
@@ -37,12 +45,13 @@
           <input id="title" type="text" required placeholder="e.g., Complete 4.1 AP Chemistry homework" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
         </div>
         <div class="w-full md:w-44">
-          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1.5">Class</label>
+          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1.5">Class / Category</label>
           <select id="subject" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
             <option value="AP Chemistry">AP Chemistry</option>
             <option value="Precalculus">Precalculus</option>
             <option value="English">English</option>
             <option value="US History">US History</option>
+            <option value="Workout">Workout</option>
           </select>
         </div>
         <div class="w-full md:w-48">
@@ -86,10 +95,58 @@
     </section>
   </main>
 
+  <!-- ==================== WORKOUTS & SCHEDULE VIEW ==================== -->
+  <section id="view-workouts" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Profile & Setup Banner -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <h2 class="text-base font-bold text-slate-900">🏋️ Dumbbell & Bodyweight Strength Plan</h2>
+        <div class="flex flex-wrap gap-2 text-xs text-slate-600 pt-1">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-medium">🎒 Pair of 15-lb dumbbells + bed/chair</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-medium">⏱️ ~40–45 mins total</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-medium">😮‍💨 Rest: 90s – 2 min between sets</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="btn-add-workout-task" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer transition">+ Add Workout to Today's Tasks</button>
+        <button id="btn-reset-sets" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition">Reset All Sets</button>
+      </div>
+    </div>
+
+    <!-- Weekly Schedule Grid -->
+    <div>
+      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Weekly Schedule</h3>
+      <div id="weekly-schedule-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
+    </div>
+
+    <!-- Workout Session Structure -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Workout Session Structure (Wed / Fri / Sun)</h3>
+        <span id="workout-progress-label" class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full">0 / 24 Sets Done</span>
+      </div>
+
+      <!-- Quick Warm-Up Card -->
+      <div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase text-amber-800 tracking-wide">🔥 Quick Warm-Up (5 Minutes)</span>
+          <p class="text-sm text-amber-950 font-medium mt-1">10 arm circles forward/backward • 10 torso twists • 10 bodyweight squats • 5 easy warm-up push-ups</p>
+        </div>
+        <label class="inline-flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-amber-200 cursor-pointer shrink-0">
+          <input type="checkbox" id="chk-warmup" class="w-4 h-4 accent-amber-600 cursor-pointer" />
+          <span class="text-xs font-semibold text-slate-800">Warm-up done</span>
+        </label>
+      </div>
+
+      <!-- Main Strength Workout List -->
+      <div id="exercises-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+  </section>
+
   <!-- Firebase SDKs & Config -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBQiXpUjQQsruOlWtaZKhjJvccn6IA",
@@ -104,20 +161,121 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    // ==================== WEEKLY SCHEDULE & WORKOUT DATA ====================
+    const weeklySchedule = [
+      {
+        day: "Monday",
+        dayIndex: 1,
+        isWorkout: false,
+        title: "Rest Day",
+        timeWindow: "No Workout",
+        events: ["School: 8:15 AM – 2:41 PM", "AP Chem / Precalc Study: 3:00 – 5:00 PM", "Robotics: 5:30 – 8:30 PM"]
+      },
+      {
+        day: "Tuesday",
+        dayIndex: 2,
+        isWorkout: false,
+        title: "Rest Day",
+        timeWindow: "No Workout",
+        events: ["School: 8:15 AM – 2:41 PM", "ACE: Until 8:00 PM"]
+      },
+      {
+        day: "Wednesday",
+        dayIndex: 3,
+        isWorkout: true,
+        title: "WORKOUT #1",
+        timeWindow: "2:45 PM – 3:30 PM",
+        events: ["School (Early Release): 8:15 AM – 2:10 PM", "💪 Workout #1: 2:45 – 3:30 PM", "Robotics: 5:30 – 8:30 PM"]
+      },
+      {
+        day: "Thursday",
+        dayIndex: 4,
+        isWorkout: false,
+        title: "Rest Day",
+        timeWindow: "No Workout",
+        events: ["School: 8:15 AM – 2:41 PM", "Study Block: After school"]
+      },
+      {
+        day: "Friday",
+        dayIndex: 5,
+        isWorkout: true,
+        title: "WORKOUT #2",
+        timeWindow: "3:30 PM – 4:15 PM",
+        events: ["School: 8:15 AM – 2:41 PM", "💪 Workout #2: 3:30 – 4:15 PM", "Free evening"]
+      },
+      {
+        day: "Saturday",
+        dayIndex: 6,
+        isWorkout: false,
+        title: "Rest / Study Catch-Up",
+        timeWindow: "No Workout",
+        events: ["Study Catch-Up & Recovery"]
+      },
+      {
+        day: "Sunday",
+        dayIndex: 0,
+        isWorkout: true,
+        title: "WORKOUT #3",
+        timeWindow: "Flexible 45-min (AM / Early PM)",
+        events: ["💪 Workout #3: Morning or Early Afternoon (45 mins)"]
+      }
+    ];
+
+    const exercises = [
+      { id: "ex1", num: 1, name: "Push-Ups", muscle: "Chest & Triceps", sets: 3, reps: "8–15 reps", notes: "3-second slow lower, elbows at 45° (hands elevated on bed/chair if needed)" },
+      { id: "ex2", num: 2, name: "Single-Arm Dumbbell Rows", muscle: "Back & Biceps", sets: 3, reps: "12–15 reps / arm", notes: "15-lb dumbbell, one hand/knee on bed or chair" },
+      { id: "ex3", num: 3, name: "Dumbbell Floor Press", muscle: "Chest & Triceps", sets: 3, reps: "12–15 reps", notes: "Both 15-lb dumbbells, lying flat on floor" },
+      { id: "ex4", num: 4, name: "Bulgarian Split Squats", muscle: "Quads & Glutes", sets: 3, reps: "8–12 reps / leg", notes: "Back foot elevated on bed/chair (bodyweight, add 15-lb dumbbells later)" },
+      { id: "ex5", num: 5, name: "Dumbbell Overhead Press", muscle: "Shoulders & Triceps", sets: 3, reps: "8–12 reps", notes: "Both 15-lb dumbbells, standing tall with braced core" },
+      { id: "ex6", num: 6, name: "Dumbbell Bicep Curls", muscle: "Biceps", sets: 3, reps: "8–12 reps", notes: "Both 15-lb dumbbells, elbows pinned to sides, 3-second slow lower" },
+      { id: "ex7", num: 7, name: "Overhead Dumbbell Tricep Extensions", muscle: "Triceps", sets: 3, reps: "10–12 reps", notes: "One 15-lb dumbbell held with both hands behind head" },
+      { id: "ex8", num: 8, name: "Plank", muscle: "Core & Abs", sets: 3, reps: "30–45 seconds", notes: "Straight body line, squeeze abs and glutes" }
+    ];
+
+    // ==================== STATE ====================
     let tasks = [];
     let showCompleted = false;
+    let workoutProgress = { warmup: false, sets: {} };
 
     const getToday = () => new Date().toISOString().split('T')[0];
     const addDays = (d, n) => { const [y,m,dt] = d.split('-').map(Number); const x = new Date(y, m-1, dt+n); return x.toISOString().split('T')[0]; };
-    
+
     const styles = {
       'AP Chemistry': 'bg-emerald-100 text-emerald-800 border-emerald-200',
       'Precalculus': 'bg-sky-100 text-sky-800 border-sky-200',
       'English': 'bg-amber-100 text-amber-800 border-amber-200',
-      'US History': 'bg-purple-100 text-purple-800 border-purple-200'
+      'US History': 'bg-purple-100 text-purple-800 border-purple-200',
+      'Workout': 'bg-teal-100 text-teal-800 border-teal-200'
     };
 
-    function render() {
+    // ==================== TAB SWITCHING ====================
+    const navTasks = document.getElementById('nav-tasks');
+    const navWorkouts = document.getElementById('nav-workouts');
+    const viewTasks = document.getElementById('view-tasks');
+    const viewWorkouts = document.getElementById('view-workouts');
+    const tasksControls = document.getElementById('tasks-controls');
+
+    function setTab(tab) {
+      if (tab === 'tasks') {
+        viewTasks.classList.remove('hidden');
+        viewWorkouts.classList.add('hidden');
+        tasksControls.classList.remove('hidden');
+        navTasks.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs cursor-pointer transition";
+        navWorkouts.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition";
+      } else {
+        viewTasks.classList.add('hidden');
+        viewWorkouts.classList.remove('hidden');
+        tasksControls.classList.add('hidden');
+        navWorkouts.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-teal-600 shadow-2xs cursor-pointer transition";
+        navTasks.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition";
+      }
+    }
+
+    navTasks.onclick = () => setTab('tasks');
+    navWorkouts.onclick = () => setTab('workouts');
+
+    // ==================== RENDER TASKS ====================
+    function renderTasks() {
       const today = getToday();
       document.getElementById('date-label').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
       document.getElementById('toggle-btn').textContent = showCompleted ? 'Hide Completed' : 'Show Completed';
@@ -164,11 +322,99 @@
       });
     }
 
+    // ==================== RENDER WORKOUTS & SCHEDULE ====================
+    function renderWorkouts() {
+      const todayDayIdx = new Date().getDay();
+      const grid = document.getElementById('weekly-schedule-grid');
+      grid.innerHTML = '';
+
+      weeklySchedule.forEach(item => {
+        const isToday = item.dayIndex === todayDayIdx;
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border p-3.5 flex flex-col justify-between transition ${
+          item.isWorkout
+            ? 'bg-teal-50/70 border-teal-200'
+            : 'bg-white border-slate-200'
+        } ${isToday ? 'ring-2 ring-indigo-500 shadow-sm' : ''}`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-xs font-bold uppercase tracking-wide ${item.isWorkout ? 'text-teal-800' : 'text-slate-500'}">${item.day}</span>
+              ${isToday ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-600 text-white">TODAY</span>' : ''}
+            </div>
+            <div class="text-sm font-bold ${item.isWorkout ? 'text-teal-950' : 'text-slate-800'}">${item.title}</div>
+            <div class="text-xs font-semibold mt-0.5 ${item.isWorkout ? 'text-teal-700' : 'text-slate-400'}">${item.timeWindow}</div>
+            <ul class="mt-2.5 space-y-1 border-t ${item.isWorkout ? 'border-teal-200/70' : 'border-slate-100'} pt-2">
+              ${item.events.map(ev => `<li class="text-[11px] text-slate-600 leading-snug">• ${ev}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // Warmup checkbox
+      document.getElementById('chk-warmup').checked = !!workoutProgress.warmup;
+
+      // Exercises list
+      const exList = document.getElementById('exercises-list');
+      exList.innerHTML = '';
+      let completedSetsCount = 0;
+      const totalSetsCount = exercises.reduce((acc, e) => acc + e.sets, 0);
+
+      exercises.forEach(ex => {
+        const setsState = workoutProgress.sets[ex.id] || [false, false, false];
+        const doneCount = setsState.filter(Boolean).length;
+        completedSetsCount += doneCount;
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border p-4 shadow-2xs transition ${doneCount === ex.sets ? 'border-teal-300 bg-teal-50/20' : 'border-slate-200'}`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">${ex.num}</span>
+                <h4 class="font-bold text-sm text-slate-900">${ex.name}</h4>
+              </div>
+              <span class="inline-block mt-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">${ex.muscle} • ${ex.sets} sets × ${ex.reps}</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">${ex.notes}</p>
+          <div class="mt-3.5 pt-3 border-t border-slate-100 flex items-center gap-2">
+            ${[0, 1, 2].map(idx => `
+              <button data-ex="${ex.id}" data-set="${idx}" class="flex-1 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition ${
+                setsState[idx]
+                  ? 'bg-teal-600 border-teal-600 text-white'
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+              }">
+                ${setsState[idx] ? `✓ Set ${idx + 1}` : `Set ${idx + 1}`}
+              </button>
+            `).join('')}
+          </div>
+        `;
+        exList.appendChild(card);
+      });
+
+      document.getElementById('workout-progress-label').textContent = `${completedSetsCount} / ${totalSetsCount} Sets Done`;
+    }
+
+    // ==================== FIREBASE LISTENERS ====================
     onSnapshot(collection(db, "tasks"), (snapshot) => {
       tasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      render();
+      renderTasks();
     });
 
+    const workoutDocRef = doc(db, "workoutState", "current");
+    onSnapshot(workoutDocRef, (snap) => {
+      if (snap.exists()) {
+        workoutProgress = snap.data();
+      } else {
+        workoutProgress = { warmup: false, sets: {} };
+      }
+      renderWorkouts();
+    });
+
+    // ==================== EVENT HANDLERS ====================
     const duedateInput = document.getElementById('duedate');
     duedateInput.value = getToday();
 
@@ -180,7 +426,7 @@
       const title = document.getElementById('title');
       const subject = document.getElementById('subject');
       if (!title.value.trim() || !duedateInput.value) return;
-      
+
       await addDoc(collection(db, "tasks"), {
         title: title.value.trim(),
         subject: subject.value,
@@ -191,7 +437,7 @@
       title.value = '';
     };
 
-    document.querySelector('main').onclick = async (e) => {
+    viewTasks.onclick = async (e) => {
       const btn = e.target.closest('[data-act]');
       if (!btn) return;
       const id = btn.dataset.id;
@@ -206,7 +452,7 @@
       }
     };
 
-    document.querySelector('main').onchange = async (e) => {
+    viewTasks.onchange = async (e) => {
       if (e.target.dataset.act === 'date' && e.target.value) {
         const taskRef = doc(db, "tasks", e.target.dataset.id);
         await updateDoc(taskRef, { dueDate: e.target.value });
@@ -215,8 +461,52 @@
 
     document.getElementById('toggle-btn').onclick = () => {
       showCompleted = !showCompleted;
-      render();
+      renderTasks();
     };
+
+    // Workout Set & Warmup Toggles (Cloud Synced)
+    document.getElementById('chk-warmup').onchange = async (e) => {
+      const updated = { ...workoutProgress, warmup: e.target.checked };
+      await setDoc(workoutDocRef, updated);
+    };
+
+    document.getElementById('exercises-list').onclick = async (e) => {
+      const btn = e.target.closest('[data-ex]');
+      if (!btn) return;
+      const exId = btn.dataset.ex;
+      const setIdx = Number(btn.dataset.set);
+
+      const currentSets = { ...(workoutProgress.sets || {}) };
+      const arr = [...(currentSets[exId] || [false, false, false])];
+      arr[setIdx] = !arr[setIdx];
+      currentSets[exId] = arr;
+
+      await setDoc(workoutDocRef, { ...workoutProgress, sets: currentSets });
+    };
+
+    document.getElementById('btn-reset-sets').onclick = async () => {
+      await setDoc(workoutDocRef, { warmup: false, sets: {} });
+    };
+
+    document.getElementById('btn-add-workout-task').onclick = async () => {
+      const dayIdx = new Date().getDay();
+      const todaySched = weeklySchedule.find(s => s.dayIndex === dayIdx);
+      const label = todaySched && todaySched.isWorkout
+        ? `${todaySched.title} (${todaySched.timeWindow})`
+        : "45-Min Dumbbell Strength Workout";
+
+      await addDoc(collection(db, "tasks"), {
+        title: label,
+        subject: "Workout",
+        dueDate: getToday(),
+        completed: false,
+        createdAt: Date.now()
+      });
+      setTab('tasks');
+    };
+
+    // Initial render before snapshot arrives
+    renderWorkouts();
   </script>
 </body>
 </html>
