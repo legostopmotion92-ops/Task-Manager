@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Task & Workout Tracker</title>
+  <title>Student Hub & Workout Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
@@ -42,16 +42,20 @@
       <form id="form" class="flex flex-col md:flex-row items-stretch md:items-end gap-3">
         <div class="flex-1">
           <label class="block text-xs font-semibold uppercase text-slate-500 mb-1.5">Assignment or Task</label>
-          <input id="title" type="text" required placeholder="e.g., Complete 4.1 AP Chemistry homework" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+          <input id="title" type="text" required placeholder="e.g., Complete AP Chemistry homework" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
         </div>
-        <div class="w-full md:w-44">
+        <div class="w-full md:w-48">
           <label class="block text-xs font-semibold uppercase text-slate-500 mb-1.5">Class / Category</label>
           <select id="subject" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
             <option value="AP Chemistry">AP Chemistry</option>
             <option value="Precalculus">Precalculus</option>
             <option value="English">English</option>
             <option value="US History">US History</option>
+            <option value="Orchestra">Orchestra</option>
+            <option value="Spanish">Spanish</option>
+            <option value="Robotics">Robotics</option>
             <option value="Workout">Workout</option>
+            <option value="General">General</option>
           </select>
         </div>
         <div class="w-full md:w-48">
@@ -115,7 +119,10 @@
 
     <!-- Weekly Schedule Grid -->
     <div>
-      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Weekly Schedule</h3>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Weekly Schedule</h3>
+        <div id="stem-notice" class="text-xs font-semibold text-cyan-800 bg-cyan-50 border border-cyan-200 px-3 py-1 rounded-xl"></div>
+      </div>
       <div id="weekly-schedule-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
     </div>
 
@@ -161,7 +168,30 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // ==================== WEEKLY SCHEDULE & WORKOUT DATA ====================
+    function isFirstFriday(date) {
+      return date.getDay() === 5 && date.getDate() <= 7;
+    }
+
+    function getNextFirstFriday(fromDate) {
+      const year = fromDate.getFullYear();
+      const month = fromDate.getMonth();
+      const firstOfThisMonth = new Date(year, month, 1);
+      const offsetThis = (5 - firstOfThisMonth.getDay() + 7) % 7;
+      const firstFriThisMonth = new Date(year, month, 1 + offsetThis);
+
+      const startOfToday = new Date(year, month, fromDate.getDate());
+      if (firstFriThisMonth >= startOfToday) return firstFriThisMonth;
+
+      const firstOfNextMonth = new Date(year, month + 1, 1);
+      const offsetNext = (5 - firstOfNextMonth.getDay() + 7) % 7;
+      return new Date(year, month + 1, 1 + offsetNext);
+    }
+
+    const todayDateObj = new Date();
+    const isTodayFirstFriday = isFirstFriday(todayDateObj);
+    const nextFirstFriday = getNextFirstFriday(todayDateObj);
+    const isThisWeekFirstFriday = (nextFirstFriday - new Date(todayDateObj.getFullYear(), todayDateObj.getMonth(), todayDateObj.getDate())) / (1000 * 60 * 60 * 24) < 7;
+
     const weeklySchedule = [
       {
         day: "Monday",
@@ -199,9 +229,19 @@
         day: "Friday",
         dayIndex: 5,
         isWorkout: true,
+        hasStemHighlight: isThisWeekFirstFriday,
         title: "WORKOUT #2",
         timeWindow: "3:30 PM – 4:15 PM",
-        events: ["School: 8:15 AM – 2:41 PM", "💪 Workout #2: 3:30 – 4:15 PM", "Free evening"]
+        events: [
+          "School: 8:15 AM – 2:41 PM",
+          isTodayFirstFriday
+            ? "🔬 STEM Pathway Meeting TODAY!"
+            : isThisWeekFirstFriday
+              ? `🔬 STEM Pathway Meeting THIS FRIDAY (${nextFirstFriday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})!`
+              : "🔬 STEM Pathway Meeting (1st Fri of month)",
+          "💪 Workout #2: 3:30 – 4:15 PM",
+          "Free evening"
+        ]
       },
       {
         day: "Saturday",
@@ -232,7 +272,6 @@
       { id: "ex8", num: 8, name: "Plank", muscle: "Core & Abs", sets: 3, reps: "30–45 seconds", notes: "Straight body line, squeeze abs and glutes" }
     ];
 
-    // ==================== STATE ====================
     let tasks = [];
     let showCompleted = false;
     let workoutProgress = { warmup: false, sets: {} };
@@ -245,10 +284,13 @@
       'Precalculus': 'bg-sky-100 text-sky-800 border-sky-200',
       'English': 'bg-amber-100 text-amber-800 border-amber-200',
       'US History': 'bg-purple-100 text-purple-800 border-purple-200',
-      'Workout': 'bg-teal-100 text-teal-800 border-teal-200'
+      'Orchestra': 'bg-rose-100 text-rose-800 border-rose-200',
+      'Spanish': 'bg-orange-100 text-orange-800 border-orange-200',
+      'Robotics': 'bg-blue-100 text-blue-800 border-blue-200',
+      'Workout': 'bg-teal-100 text-teal-800 border-teal-200',
+      'General': 'bg-slate-100 text-slate-700 border-slate-200'
     };
 
-    // ==================== TAB SWITCHING ====================
     const navTasks = document.getElementById('nav-tasks');
     const navWorkouts = document.getElementById('nav-workouts');
     const viewTasks = document.getElementById('view-tasks');
@@ -274,7 +316,6 @@
     navTasks.onclick = () => setTab('tasks');
     navWorkouts.onclick = () => setTab('workouts');
 
-    // ==================== RENDER TASKS ====================
     function renderTasks() {
       const today = getToday();
       document.getElementById('date-label').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -322,41 +363,53 @@
       });
     }
 
-    // ==================== RENDER WORKOUTS & SCHEDULE ====================
     function renderWorkouts() {
       const todayDayIdx = new Date().getDay();
       const grid = document.getElementById('weekly-schedule-grid');
       grid.innerHTML = '';
 
+      const stemNotice = document.getElementById('stem-notice');
+      if (isTodayFirstFriday) {
+        stemNotice.textContent = "🔬 STEM Pathway Meeting is TODAY (1st Friday)!";
+        stemNotice.className = "text-xs font-bold text-cyan-900 bg-cyan-100 border border-cyan-400 px-3 py-1 rounded-xl";
+      } else {
+        const formattedDate = nextFirstFriday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        stemNotice.textContent = `🔬 Next STEM Pathway Meeting: Fri, ${formattedDate} (1st Friday)`;
+        stemNotice.className = "text-xs font-semibold text-cyan-800 bg-cyan-50 border border-cyan-200 px-3 py-1 rounded-xl";
+      }
+
       weeklySchedule.forEach(item => {
         const isToday = item.dayIndex === todayDayIdx;
         const card = document.createElement('div');
         card.className = `rounded-2xl border p-3.5 flex flex-col justify-between transition ${
-          item.isWorkout
-            ? 'bg-teal-50/70 border-teal-200'
-            : 'bg-white border-slate-200'
+          item.hasStemHighlight
+            ? 'bg-cyan-50/80 border-cyan-400'
+            : item.isWorkout
+              ? 'bg-teal-50/70 border-teal-200'
+              : 'bg-white border-slate-200'
         } ${isToday ? 'ring-2 ring-indigo-500 shadow-sm' : ''}`;
 
         card.innerHTML = `
           <div>
             <div class="flex items-center justify-between gap-1 mb-1">
-              <span class="text-xs font-bold uppercase tracking-wide ${item.isWorkout ? 'text-teal-800' : 'text-slate-500'}">${item.day}</span>
-              ${isToday ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-600 text-white">TODAY</span>' : ''}
+              <span class="text-xs font-bold uppercase tracking-wide ${item.hasStemHighlight ? 'text-cyan-900' : item.isWorkout ? 'text-teal-800' : 'text-slate-500'}">${item.day}</span>
+              <div class="flex items-center gap-1">
+                ${item.hasStemHighlight ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-cyan-600 text-white">STEM</span>' : ''}
+                ${isToday ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-600 text-white">TODAY</span>' : ''}
+              </div>
             </div>
             <div class="text-sm font-bold ${item.isWorkout ? 'text-teal-950' : 'text-slate-800'}">${item.title}</div>
             <div class="text-xs font-semibold mt-0.5 ${item.isWorkout ? 'text-teal-700' : 'text-slate-400'}">${item.timeWindow}</div>
-            <ul class="mt-2.5 space-y-1 border-t ${item.isWorkout ? 'border-teal-200/70' : 'border-slate-100'} pt-2">
-              ${item.events.map(ev => `<li class="text-[11px] text-slate-600 leading-snug">• ${ev}</li>`).join('')}
+            <ul class="mt-2.5 space-y-1 border-t ${item.hasStemHighlight ? 'border-cyan-200' : item.isWorkout ? 'border-teal-200/70' : 'border-slate-100'} pt-2">
+              ${item.events.map(ev => `<li class="text-[11px] ${ev.includes('STEM Pathway') && item.hasStemHighlight ? 'font-bold text-cyan-950' : 'text-slate-600'} leading-snug">• ${ev}</li>`).join('')}
             </ul>
           </div>
         `;
         grid.appendChild(card);
       });
 
-      // Warmup checkbox
       document.getElementById('chk-warmup').checked = !!workoutProgress.warmup;
 
-      // Exercises list
       const exList = document.getElementById('exercises-list');
       exList.innerHTML = '';
       let completedSetsCount = 0;
@@ -398,7 +451,6 @@
       document.getElementById('workout-progress-label').textContent = `${completedSetsCount} / ${totalSetsCount} Sets Done`;
     }
 
-    // ==================== FIREBASE LISTENERS ====================
     onSnapshot(collection(db, "tasks"), (snapshot) => {
       tasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       renderTasks();
@@ -414,7 +466,6 @@
       renderWorkouts();
     });
 
-    // ==================== EVENT HANDLERS ====================
     const duedateInput = document.getElementById('duedate');
     duedateInput.value = getToday();
 
@@ -464,7 +515,6 @@
       renderTasks();
     };
 
-    // Workout Set & Warmup Toggles (Cloud Synced)
     document.getElementById('chk-warmup').onchange = async (e) => {
       const updated = { ...workoutProgress, warmup: e.target.checked };
       await setDoc(workoutDocRef, updated);
@@ -505,7 +555,6 @@
       setTab('tasks');
     };
 
-    // Initial render before snapshot arrives
     renderWorkouts();
   </script>
 </body>
